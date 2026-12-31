@@ -199,6 +199,14 @@ dd small{white-space:nowrap}
 #newStamp{font-size:1rem;font-weight:600;white-space:nowrap;justify-content:center;background:var(--faint);border-color:var(--rule)}
 #yearHint{color:var(--quiet);font-size:.88rem}
 @media(max-width:640px){.switch{margin-top:12px}.switch button{flex:1}#newStamp{font-size:.86rem;padding:0}.year select{padding:0 5px}.year label{font-size:.84rem}}
+ .output{flex-wrap:wrap;align-items:baseline;row-gap:12px}
+#value{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:.12em .2em;max-width:100%;letter-spacing:-.035em}
+#value small{font:600 max(.36em,1rem)/1.2 "Hiragino Sans","Yu Gothic UI",sans-serif;letter-spacing:0;margin-left:.1em}
+@media(max-width:640px){
+ .output{flex-direction:column;align-items:center}
+ #value{font-size:clamp(1.85rem,var(--size,18cqw),4rem);row-gap:.3em}
+ #unit{font-size:1.35rem}
+}
 </style>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNzY1MWY1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS13aWR0aD0iNCI+CjxwYXRoIGQ9Ik02LjggMTMuN2ExNSAxNSAwIDEgMS0uNCAxMy45TTIuNSAyMC41aDhNMTkuOSAyMC42bDctOC40Ii8+CjxjaXJjbGUgY3g9IjE5LjkiIGN5PSIyMC42IiByPSIzIiBzdHJva2U9Im5vbmUiIGZpbGw9IiM3NjUxZjUiLz48L3N2Zz4K">
 
@@ -357,9 +365,18 @@ function parseTime(str) {
   if (!m || +m[1]>23 || +m[2]>59 || +m[3]>59) return null;
   return [m[1],m[2],m[3]||'0'].map(n=>n.padStart(2,'0')).join(':')+'.'+(m[4]||'').padEnd(3,'0');
 }
+function durationParts(delta) {
+  let rest=Math.abs(delta);
+  const parts=[];
+  for(const [size,label] of [[86400000,'日'],[3600000,'時間'],[60000,'分'],[1000,'秒'],[1,'ミリ秒']]){
+    const value=Math.floor(rest/size);
+    rest%=size;
+    if(value||parts.length||size===1)parts.push([String(value),label]);
+  }
+  return parts;
+}
 function describe(delta) {
-  const num=(delta>0?'+':delta<0?'−':'')+(Math.abs(delta)/1000).toFixed(3);
-  return [num,delta===0?'秒 ぴったり':delta>0?'秒遅れ':'秒早い'];
+  return [durationParts(delta).flat().join(''),delta===0?'ぴったり':delta>0?'遅れ':'早い'];
 }
 function range(delta) {
   const a=Math.abs(delta);
@@ -448,12 +465,20 @@ if (typeof document==='undefined') {
     const diff=valid?post-base:null;
     const [num,unit]=valid?describe(diff):['—',''];
     result.dataset.state=!valid?'idle':diff===0?'exact':diff<0?'early':'late';
-    el('value').textContent=valid?num:'';
-    el('value').style.setProperty('--size',Math.min(20,116/num.length)+'cqw');
+    const value=el('value');
+    const parts=valid?durationParts(diff):[];
+    value.replaceChildren(...parts.map(([n,label])=>{
+      const part=document.createElement('span'),small=document.createElement('small');
+      small.textContent=label;
+      part.append(n,small);
+      return part;
+    }));
+    const width=parts.reduce((sum,[n,label])=>sum+n.length*.59+label.length*.4+.25,0);
+    value.style.setProperty('--size',Math.min(20,78/Math.max(1,width))+'cqw');
     el('unit').textContent=valid?unit:post!==null?'基準日時を確認してください':url.value.trim()?'URLまたはIDを確認してください':'ポストのURLかIDを貼り付けてください';
     showTime('reference',base);showTime('posted',post);gauge(diff);
     copy.disabled=!valid;
-    const newReport=valid?[(festive?targetYear+'年の年越し':'判定結果')+'　'+num+' '+unit,'基準時刻　'+local(base).join(' ')+' '+zone+' '+labelOffset(base),'投稿時刻　'+local(post).join(' ')+' '+zone+' '+labelOffset(post)].join('\n'):'';
+    const newReport=valid?[(festive?targetYear+'年の年越し':'判定結果')+'　'+num+unit,'基準時刻　'+local(base).join(' ')+' '+zone+' '+labelOffset(base),'投稿時刻　'+local(post).join(' ')+' '+zone+' '+labelOffset(post)].join('\n'):'';
     if(newReport!==report){
       report=newReport;
       clearTimeout(timer);
