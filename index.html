@@ -57,7 +57,15 @@ h1{font-size:clamp(1.7rem,2.65vw,2.25rem);letter-spacing:-.045em;line-height:1.2
 .url-heading{display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:0 6px}
 
 form{display:grid;grid-template-columns:minmax(0,1fr) 184px 186px;gap:16px;align-items:start}
+form:has(.year:not([hidden])){grid-template-columns:minmax(0,1fr) 186px}
+form:has(.year:not([hidden]))>.link{grid-column:1}
+form:has(.year:not([hidden]))>.year:not([hidden]){grid-column:2}
+
 .group{min-width:0}
+.field-label{display:block;height:var(--label);font-size:.94rem;font-weight:600}
+.url-heading .field-label{height:var(--label)}
+.zone{display:flex;flex-direction:column}
+
 label{display:block;height:var(--label);font-size:.94rem;font-weight:600}
 label span{font-size:.9em;color:var(--quiet);font-weight:500}
 .field{height:var(--control);border:1px solid var(--stroke);border-radius:4px;padding:0 12px;gap:10px}
@@ -199,6 +207,16 @@ textarea{display:block;width:100%;margin:1em 0}
 select,.quick button{border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--ink);padding:0 10px;min-height:38px;font:inherit;cursor:pointer}
 select{max-width:100%;min-width:0;flex:1;font-weight:400;border-color:var(--stroke);width:235px}
 .quick{font-size:.87rem;gap:6px}
+.quick label{height:auto;align-self:center;white-space:nowrap}
+.rounding-help{flex-basis:100%;width:100%;margin:0;color:var(--quiet);font-size:.82rem;line-height:1.45}
+
+.quick select{width:auto;min-width:112px;max-width:160px;flex:0 1 auto;min-height:40px;border-color:var(--stroke);font-size:.9rem}
+.rounding-controls{display:flex;align-items:stretch;gap:8px;min-width:0}
+.rounding-controls select{min-width:112px;max-width:160px}
+#roundingApply{min-width:92px;min-height:44px;padding:0 18px;font-size:1rem;font-weight:650;border:1px solid var(--mark);background:var(--mark);color:white;border-radius:7px}
+#roundingApply:disabled{opacity:.45;cursor:not-allowed}
+
+@media(max-width:640px){.quick label{grid-column:1/-1}.rounding-controls{grid-column:1/-1;width:100%}.rounding-controls select{width:0;max-width:none;flex:1}#roundingApply{flex:0 0 104px}}
 .quick button:enabled:hover{background:var(--faint);text-decoration:none;border-color:var(--mark)}
 .quick button:disabled{opacity:.65}
 .quick button[aria-pressed=true]{color:var(--mark);border-color:currentColor;font-weight:bold}
@@ -269,7 +287,7 @@ dd small{white-space:nowrap}
 <p id="badLink" role="alert" hidden>共有URLの内容を読み取れません。リンク全体をコピーするか、ポストのURLを入力してください。</p>
 <form novalidate>
   <div class="group link">
-    <div class="url-heading"><label for="url">ポストのURLまたはID</label></div>
+    <div class="url-heading"><span class="field-label">ポストのURLまたはID</span></div>
     <div class="field url">
       <svg aria-hidden="true"><use href="#x"/></svg>
       <input id="url" aria-describedby="urlError" placeholder="https://x.com/…/status/…" spellcheck="false" autocapitalize="off" autocomplete="off" inputmode="url" maxlength="1024">
@@ -278,12 +296,12 @@ dd small{white-space:nowrap}
     <p class="error" id="urlError" role="alert"></p>
   </div>
   <div class="group">
-    <label for="date">基準日</label>
+    <span class="field-label">基準日</span>
     <div class="field date"><svg aria-hidden="true"><use href="#calendar"/></svg><input id="date" type="date" aria-describedby="dateError" min="0001-01-01" max="9999-12-31" required></div>
     <p class="error" id="dateError" role="alert"></p>
   </div>
   <div class="group">
-    <label for="time">基準時刻</label>
+    <span class="field-label">基準時刻</span>
     <div class="field time-field">
       <svg aria-hidden="true"><use href="#watch"/></svg>
       <input type="text" id="time" aria-describedby="timeError" placeholder="00:00:00.000" autocomplete="off" maxlength="16" required>
@@ -292,17 +310,27 @@ dd small{white-space:nowrap}
     </div>
     <p class="error" id="timeError" role="alert"></p>
   </div>
-  <div class="group year" hidden><label for="year">年越しの年</label><select id="year"><option value="">自動判定</option></select></div>
-  <div class="group year" hidden><label for="newStamp">基準日時</label><output class="field" id="newStamp"></output></div>
+  <div class="group year" hidden><label>年越しの年</label><select id="year"><option value="">自動判定</option></select></div>
+  <div class="group year new-stamp" hidden><span class="field-label">基準日時</span><output class="field" id="newStamp"></output></div>
 </form>
 <div class="tools">
-<label class="zone">タイムゾーン<select id="zone"></select></label>
-<div class="quick" role="group" aria-label="基準日時を設定">
-<button id="auto" title="投稿時刻に最も近い分の00秒">最寄りの分</button>
-<button id="hour" title="投稿時刻に最も近い正時">最寄りの正時</button>
-<button id="now">現在時刻</button>
-<button id="midnight">午前0時</button>
-<button id="minus">−1秒</button><button id="plus">＋1秒</button>
+<div class="zone"><span class="field-label">タイムゾーン</span><select id="zone"></select></div>
+<div class="quick" role="group" aria-label="基準時刻の設定">
+<span class="field-label">基準時刻の丸め方</span>
+<div class="rounding-controls">
+  <select id="rounding" aria-label="投稿時刻から基準時刻を決める方法">
+    <option value="second">秒単位</option>
+    <option value="auto" selected>分単位</option>
+    <option value="hour">時間単位</option>
+    <option value="day">日単位</option>
+  </select>
+  <button type="button" id="roundingApply" disabled>適用</button>
+</div>
+
+<button id="now" title="現在時刻を基準にする">現在時刻</button>
+<button id="midnight" title="選択中のタイムゾーンで今日の日付の午前0時を設定">今日の0時</button>
+<button id="minus" title="基準時刻を1秒戻す">−1秒</button>
+<button id="plus" title="基準時刻を1秒進める">＋1秒</button>
 </div><p id="yearHint" hidden></p></div>
 <label class="ambiguous" hidden id="repeat">同じ時刻が2回あります<select id="fold"></select></label>
 <noscript>ダウンロードしたHTMLを、JavaScriptが有効なブラウザで開いてください。</noscript>
@@ -453,7 +481,7 @@ if (typeof document==='undefined') {
   const el=id=>document.getElementById(id);
   const url=el('url'), date=el('date'), time=el('time'), form=document.querySelector('form');
   const copy=el('copyResult'), cap=copy.querySelector('span');
-  let report='', timer, mode='auto',customDate=false,customTime=false;
+  let report='', timer, mode='auto', appliedRounding='auto',customDate=false,customTime=false;
   const result=document.querySelector('.result'), selector=el('zone'),fold=el('fold');
   const zones=new Set([device,'Asia/Tokyo','UTC','Asia/Shanghai','Asia/Seoul','Asia/Kolkata','Europe/London','Europe/Paris','America/New_York','America/Los_Angeles','Australia/Sydney',...(Intl.supportedValuesOf?.('timeZone')||[])]);
   const names={'Asia/Tokyo':'東京','UTC':'協定世界時','America/New_York':'ニューヨーク','America/Los_Angeles':'ロサンゼルス','Europe/London':'ロンドン','Asia/Shanghai':'上海','Asia/Seoul':'ソウル','Europe/Paris':'パリ','Australia/Sydney':'シドニー'};
@@ -474,6 +502,7 @@ if (typeof document==='undefined') {
     el('newYear').setAttribute('aria-pressed',String(on));
     for(const f of [date,time]){f.closest('.group').hidden=on;f.disabled=on}
     document.querySelectorAll('.year').forEach(group=>group.hidden=!on);
+    document.querySelector('.new-stamp').hidden=true;
     document.querySelector('.quick').hidden=on;
     el('yearHint').hidden=!on;
     refresh();
@@ -677,13 +706,24 @@ if (typeof document==='undefined') {
       el(f.id+'Error').textContent='';
     });
   }
+  function updateRoundingApplyState(post=decode(url.value)){
+    const hasValidPost=post!==null;
+    const changed=el('rounding').value!==appliedRounding;
+    el('roundingApply').disabled=!(hasValidPost && changed);
+  }
   function refresh({submit=false,showErrors=false}={}) {
     clearError();
     el('clear').hidden=!url.value;
     const post=decode(url.value);
+    updateRoundingApplyState(post);
     if(!festive && post===null && mode!=='manual'){date.value=time.value=''}
     if(!festive && post!==null && mode!=='manual'){
-      setInstant(nearest(post,mode==='hour'?3600000:60000));
+      if(mode==='none'){
+        setInstant(post);
+      }else{
+        const step=mode==='second'?1000:mode==='hour'?3600000:mode==='day'?86400000:60000;
+        setInstant(nearest(post,step));
+      }
     }else if(!festive && post!==null){
       if(!customDate)date.value=local(post)[0];
       if(!customTime)time.value=local(nearest(post,60000))[1];
@@ -702,10 +742,11 @@ if (typeof document==='undefined') {
     const base=festive?(targetYear?yearStart(targetYear):null):(options[index]??options[0]??null);
     el('headline').textContent=festive?((targetYear?targetYear+'年の':'')+'年越しとの差'):'基準時刻との差';
     el('newStamp').textContent=targetYear?targetYear+'/1/1 '+local(base)[1].slice(0,5):'投稿から判定';
-    el('yearHint').textContent=year.value?'指定した年の元日が基準です。':'投稿時刻に最も近い年越しを選びます。';
+    el('yearHint').textContent=year.value?'指定した年の元日が基準です。':'';
+    el('yearHint').hidden=!festive || !year.value;
     current=base;
     const validBase=base!==null;
-    for(const id of ['auto','hour'])el(id).setAttribute('aria-pressed',String(mode===id));
+    
     for(const id of ['minus','plus'])el(id).disabled=!validBase||!/^\d{4}-/.test(new Date(base+(id==='minus'?-1000:1000)+offset(base)).toISOString());
     el('zoneTag').textContent=labelOffset(base??post??Date.now())+(post!==null && validBase && offset(post)!==offset(base)?' / '+labelOffset(post):'');
     render(post,base);
@@ -734,16 +775,23 @@ if (typeof document==='undefined') {
   }
   function manual(){
     mode='manual';customDate=customTime=true;
+    el('roundingApply').disabled=true;
   }
   function fix(ms){manual();setInstant(ms);refresh({showErrors:true})}
-  for(const id of ['auto','hour'])el(id).onclick=()=>{
-    mode=id;customDate=customTime=false;
-    date.value=time.value='';refresh();
+  el('rounding').onchange=()=>updateRoundingApplyState();
+  el('roundingApply').onclick=()=>{
+    mode=appliedRounding=el('rounding').value;
+    customDate=customTime=false;
+    date.value=time.value='';
+    el('roundingApply').disabled=true;
+    refresh();
   };
-  el('now').onclick=()=>fix(Date.now());
+  el('now').onclick=()=>fix(Math.floor(Date.now()/1000)*1000);
   el('midnight').onclick=()=>{
-    manual();if(!date.value)date.value=local(Date.now())[0];
-    time.value='00:00:00.000';refresh({showErrors:true});
+    // 選択中のタイムゾーンで、今日の日付の午前0時を選ぶ。
+    const today=local(Date.now())[0];
+    const midnight=candidates(today,'00:00:00.000');
+    if(midnight.length)fix(midnight[0]);
   };
   el('minus').onclick=()=>fix(current-1000);
   el('plus').onclick=()=>fix(current+1000);
@@ -776,7 +824,15 @@ if (typeof document==='undefined') {
       el('badLink').hidden=true;
       if(field!==url){if(mode!=='manual' && date.value && time.value)manual();mode='manual';fold.replaceChildren()}
       if(field===date) customDate=true;
-      if(field===time) customTime=true;
+      if(field===time){
+        customTime=true;
+        // 「午後0時」は今日の午前0時として扱う。
+        if(time.value.normalize('NFKC').replace(/\\s/g,'')==='午後0時'){
+          date.value=local(Date.now())[0];
+          time.value='00:00:00.000';
+          customDate=true;
+        }
+      }
       refresh({showErrors:field===url || e.inputType==='insertFromPaste'});
     });
     field.addEventListener('change',()=>refresh({showErrors:true}));
@@ -819,7 +875,12 @@ if (typeof document==='undefined') {
   try{theme(localStorage.getItem('dark')==='true')}catch{}
   function restore(){
     const params=new URLSearchParams(location.search);
-    if(!params.has('id'))return refresh();
+    if(!params.has('id')){
+      // 12月31日・1月1日は、初期表示を年越しモードにする。
+      const today=local(Date.now())[0].slice(5);
+      if(today==='12-31' || today==='01-01')return switchMode(true);
+      return refresh();
+    }
     const state=restoreState(params);
     const invalid=()=>{el('badLink').hidden=false;refresh()};
     if(!state)return invalid();
