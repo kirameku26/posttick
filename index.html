@@ -191,6 +191,14 @@ select{max-width:100%;min-width:0;flex:1;font-weight:400;border-color:var(--stro
 #zoneTag{font-size:.85rem;font-weight:400;color:var(--quiet);margin-left:10px}
 dd small{white-space:nowrap}
 @media(max-width:640px){.zone,.quick{width:100%}.zone select{width:0}.quick{display:grid;grid-template-columns:repeat(3,1fr)}.quick button{padding:0 2px;min-height:40px}#zoneTag{display:block;margin:0;font-size:.76rem}.result{margin-top:16px}.top{flex-wrap:wrap}.tools{margin-top:12px}.ambiguous select{width:100%}}
+ .intro{flex-wrap:wrap}
+.switch{display:flex;border-bottom:1px solid var(--rule);gap:20px}
+.switch button{color:var(--quiet);border-bottom:3px solid transparent;padding:0 5px}
+.switch button[aria-pressed=true]{color:var(--mark);border-color:currentColor}
+.year select{width:100%;height:var(--control);font-size:1rem;border-color:var(--stroke)}
+#newStamp{font-size:1rem;font-weight:600;white-space:nowrap;justify-content:center;background:var(--faint);border-color:var(--rule)}
+#yearHint{color:var(--quiet);font-size:.88rem}
+@media(max-width:640px){.switch{margin-top:12px}.switch button{flex:1}#newStamp{font-size:.86rem;padding:0}.year select{padding:0 5px}.year label{font-size:.84rem}}
 </style>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNzY1MWY1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS13aWR0aD0iNCI+CjxwYXRoIGQ9Ik02LjggMTMuN2ExNSAxNSAwIDEgMS0uNCAxMy45TTIuNSAyMC41aDhNMTkuOSAyMC42bDctOC40Ii8+CjxjaXJjbGUgY3g9IjE5LjkiIGN5PSIyMC42IiByPSIzIiBzdHJva2U9Im5vbmUiIGZpbGw9IiM3NjUxZjUiLz48L3N2Zz4K">
 
@@ -215,6 +223,10 @@ dd small{white-space:nowrap}
 <main>
 <div class="intro">
   <h1>Xの投稿時刻チェッカー</h1>
+  <div class="switch" role="group" aria-label="判定モード">
+    <button id="regular" aria-pressed="true">日時指定</button>
+    <button id="newYear" aria-pressed="false">年越し</button>
+  </div>
 </div>
 <form novalidate>
   <div class="group link">
@@ -236,6 +248,8 @@ dd small{white-space:nowrap}
     <div class="field"><svg aria-hidden="true"><use href="#watch"/></svg><input type="text" id="time" aria-describedby="timeError" placeholder="00:00:00.000" autocomplete="off" maxlength="16" required></div>
     <p class="error" id="timeError" role="alert"></p>
   </div>
+  <div class="group year" hidden><label for="year">年越しの年</label><select id="year"><option value="">自動判定</option></select></div>
+  <div class="group year" hidden><label for="newStamp">基準日時</label><output class="field" id="newStamp"></output></div>
   <button class="primary" type="submit">判定する</button>
 </form>
 <div class="tools">
@@ -246,12 +260,12 @@ dd small{white-space:nowrap}
 <button id="now">現在時刻</button>
 <button id="midnight">午前0時</button>
 <button id="minus">−1秒</button><button id="plus">＋1秒</button>
-</div></div>
+</div><p id="yearHint" hidden></p></div>
 <label class="ambiguous" hidden id="repeat">同じ時刻が2回あります<select id="fold"></select></label>
 <noscript>ダウンロードしたHTMLを、JavaScriptが有効なブラウザで開いてください。</noscript>
 <section class="result" aria-labelledby="answer">
   <div class="top">
-    <h2 id="answer">基準時刻との差<span id="zoneTag"></span></h2>
+    <h2 id="answer"><span id="headline">基準時刻との差</span><span id="zoneTag"></span></h2>
     <button type="button" id="copyResult" disabled><svg><use href="#copy"/></svg><span aria-live="polite">結果をコピー</span></button>
   </div>
   <div class="output" aria-atomic="true" aria-live="polite"><strong id="value"></strong><span id="unit"></span></div>
@@ -272,6 +286,7 @@ dd small{white-space:nowrap}
 </main>
 <dialog aria-labelledby="how"><div class="top"><h2 id="how">使い方</h2><button id="close" aria-label="閉じる"><svg><use href="#cross"/></svg></button></div>
 <ol><li>ポストのURLかIDを貼ると、投稿時刻に最も近い分の00秒を基準に判定します。「最寄りの正時」では一番近い毎時00分を使います。</li><li>基準日時を手動で設定すると次のポストでも保持します。「午前0時」は基準日の始まり、「現在時刻」は押した瞬間です。</li><li>タイムゾーンは端末の設定が初期値です。切り替えると入力した日時をその地域の現地時刻として判定し、投稿時刻も同じ地域で表示します。</li></ol>
+<h3>年越し</h3><p>自動判定では投稿に最も近い年越しを選びます。年を指定すると、その年の1月1日午前0時が基準になります。選択中のタイムゾーンで計算します。</p>
 <h3>時刻の書き方</h3><p>24時間表記で 09:30、0930、093015、9時30分、09:30:15.250 などが使えます。</p>
 <h3>判定の仕組み</h3><p>XのポストID（Snowflake）に記録されたIDの発行時刻を使います。投稿ボタンを押した時刻とはずれることがあります。ポストの存在や投稿者は確認しません。</p>
 </dialog>
@@ -302,6 +317,22 @@ function nearest(post,step){
  const rounded=Math.round(wall/step)*step;
  const [d,t]=new Date(rounded).toISOString().slice(0,23).split('T');
  return candidates(d,t).sort((a,b)=>Math.abs(a-post)-Math.abs(b-post))[0]??(post+rounded-wall);
+}
+function yearStart(y){
+  const day=y+'-01-01';
+  const exact=candidates(day,'00:00:00.000');
+  if(exact.length)return exact[0];
+  // Some regions advance their clocks at midnight. Find the first instant of the year.
+  let lo=Date.UTC(y,0,1)-86400000,hi=lo+172800000;
+  while(hi-lo>1){
+    const mid=Math.floor((lo+hi)/2);
+    if(local(mid)[0]<day)lo=mid;else hi=mid;
+  }
+  return hi;
+}
+function nearestYear(ms){
+  const y=Number(local(ms)[0].slice(0,4));
+  return ms-yearStart(y)<yearStart(y+1)-ms?y:y+1;
 }
 function decode(input) {
   let id = input.trim().normalize('NFKC');
@@ -364,6 +395,22 @@ if (typeof document==='undefined') {
     chosen=ms;
   }
   let chosen=null, current=null;
+  const year=el('year');
+  let festive=false, targetYear=null;
+  for(let y=Number(local(Date.now())[0].slice(0,4))+2;y>=2010;y--)year.add(new Option(y+'年',String(y)));
+  function switchMode(on){
+    festive=on;
+    el('regular').setAttribute('aria-pressed',String(!on));
+    el('newYear').setAttribute('aria-pressed',String(on));
+    for(const f of [date,time]){f.closest('.group').hidden=on;f.disabled=on}
+    document.querySelectorAll('.year').forEach(group=>group.hidden=!on);
+    document.querySelector('.quick').hidden=on;
+    el('yearHint').hidden=!on;
+    refresh();
+  }
+  el('regular').onclick=()=>switchMode(false);
+  el('newYear').onclick=()=>switchMode(true);
+  year.onchange=()=>refresh();
   const icons = Array.from({length:81},(_,i)=>{
     const tick=document.createElement('i');
     tick.style.left=(i*1.25)+'%';
@@ -406,7 +453,7 @@ if (typeof document==='undefined') {
     el('unit').textContent=valid?unit:post!==null?'基準日時を確認してください':url.value.trim()?'URLまたはIDを確認してください':'ポストのURLかIDを貼り付けてください';
     showTime('reference',base);showTime('posted',post);gauge(diff);
     copy.disabled=!valid;
-    const newReport=valid?['判定結果　'+num+' '+unit,'基準時刻　'+local(base).join(' ')+' '+zone+' '+labelOffset(base),'投稿時刻　'+local(post).join(' ')+' '+zone+' '+labelOffset(post)].join('\n'):'';
+    const newReport=valid?[(festive?targetYear+'年の年越し':'判定結果')+'　'+num+' '+unit,'基準時刻　'+local(base).join(' ')+' '+zone+' '+labelOffset(base),'投稿時刻　'+local(post).join(' ')+' '+zone+' '+labelOffset(post)].join('\n'):'';
     if(newReport!==report){
       report=newReport;
       clearTimeout(timer);
@@ -423,10 +470,10 @@ if (typeof document==='undefined') {
     clearError();
     el('clear').hidden=!url.value;
     const post=decode(url.value);
-    if(post===null && mode!=='manual'){date.value=time.value=''}
-    if(post!==null && mode!=='manual'){
+    if(!festive && post===null && mode!=='manual'){date.value=time.value=''}
+    if(!festive && post!==null && mode!=='manual'){
       setInstant(nearest(post,mode==='hour'?3600000:60000));
-    }else if(post!==null){
+    }else if(!festive && post!==null){
       if(!customDate)date.value=local(post)[0];
       if(!customTime)time.value=local(nearest(post,60000))[1];
     }
@@ -435,12 +482,16 @@ if (typeof document==='undefined') {
     const options=goodDate && clock?candidates(date.value,clock):[];
     const index=chosen!==null?options.indexOf(chosen):Number(fold.value);
     chosen=null;
-    el('repeat').hidden=options.length<2;
+    el('repeat').hidden=festive||options.length<2;
     if(options.length>1){
       fold.replaceChildren(...options.map((v,i)=>new Option((i+1)+'回目　'+labelOffset(v),String(i))));
       fold.value=String(Math.max(0,index));
     }else fold.replaceChildren();
-    const base=options[index]??options[0]??null;
+    targetYear=festive?(Number(year.value)||(post===null?null:nearestYear(post))):null;
+    const base=festive?(targetYear?yearStart(targetYear):null):(options[index]??options[0]??null);
+    el('headline').textContent=festive?((targetYear?targetYear+'年の':'')+'年越しとの差'):'基準時刻との差';
+    el('newStamp').textContent=targetYear?targetYear+'/1/1 '+local(base)[1].slice(0,5):'投稿から判定';
+    el('yearHint').textContent=year.value?'指定した年の元日が基準です。':'投稿時刻に最も近い年越しを選びます。';
     current=base;
     const validBase=base!==null;
     for(const id of ['auto','hour'])el(id).setAttribute('aria-pressed',String(mode===id));
@@ -458,11 +509,11 @@ if (typeof document==='undefined') {
       if(!url.value.trim() && !submit){if(goodDate && clock && !validBase)warn(time,'この地域には存在しない時刻です。');return;}
       return warn(url,'「/status/」を含むポストのURLか、数字のIDを入力してください。');
     }
-    if(!goodDate) return warn(date,'基準日を選んでください。');
-    if(!clock) return warn(time,'時刻は 23:59:59.999 のように入力してください。');
+    if(!festive && !goodDate) return warn(date,'基準日を選んでください。');
+    if(!festive && !clock) return warn(time,'時刻は 23:59:59.999 のように入力してください。');
     if(!validBase) return warn(time,'この地域には存在しない時刻です。別の時刻を指定してください。');
     if(!submit) return;
-    time.value=clock;
+    if(!festive)time.value=clock;
     const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
     if(!reduce) el('value').animate?.([{opacity:.4,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:260});
     if(matchMedia('(max-width:820px)').matches){
