@@ -56,7 +56,7 @@ svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;fill:none;stroke
 h1{font-size:clamp(1.7rem,2.65vw,2.25rem);letter-spacing:-.045em;line-height:1.26;font-weight:800}
 .url-heading{display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:0 6px}
 
-form{display:grid;grid-template-columns:minmax(0,1fr) 184px 186px 132px;gap:16px;align-items:start}
+form{display:grid;grid-template-columns:minmax(0,1fr) 184px 186px;gap:16px;align-items:start}
 .group{min-width:0}
 label{display:block;height:var(--label);font-size:.94rem;font-weight:600}
 label span{font-size:.9em;color:var(--quiet);font-weight:500}
@@ -71,11 +71,14 @@ input::placeholder{color:var(--quiet);opacity:1}
 #clear:enabled:hover{color:var(--ink);background:var(--faint)}
 .date,input[type=date]{cursor:pointer}
 input[type=date]{position:relative;width:100%}
-input::-webkit-calendar-picker-indicator{position:absolute;inset:0;margin:0;padding:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.time-field{position:relative}
+.time-field #openTimePicker{width:34px;min-width:34px;height:34px;min-height:34px;border-radius:4px;color:var(--quiet)}
+.time-field #openTimePicker:hover{background:var(--faint)}
+.time-field #openTimePicker svg{width:19px;height:19px}
+.time-field #timePicker{position:absolute;right:0;top:0;width:36px;height:100%;opacity:0;pointer-events:none;border:0}\n
+input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;margin:0;padding:0;opacity:0;width:100%;height:100%;cursor:pointer}
 input::-webkit-date-and-time-value{text-align:left}
 #time,#date{font-size:1.06rem}
-.primary{height:var(--control);margin-top:var(--label);background:var(--brand);color:#fff;border-radius:4px;font-size:1.025rem}
-.primary:enabled:hover{color:#fff;text-decoration:none;background:#4b22b7}
 .error{font-size:.9rem;color:var(--error);margin-top:7px}
 .error:empty{display:none}
 .result{margin-top:30px;border-top:1px solid var(--rule);padding-top:16px;--signal:var(--mark)}
@@ -125,7 +128,7 @@ h3{font-size:1rem;margin:16px 0 3px}
 dialog p{color:var(--quiet)}
 textarea{display:block;width:100%;margin:1em 0}
 @media(max-width:1120px){
- form{grid-template-columns:minmax(0,1fr) 166px 172px 116px;gap:12px}
+ form{grid-template-columns:minmax(0,1fr) 166px 172px;gap:12px}
  .field{gap:7px;padding-inline:10px}.url{padding-right:4px}
 }
 @media(max-width:940px){
@@ -281,12 +284,16 @@ dd small{white-space:nowrap}
   </div>
   <div class="group">
     <label for="time">基準時刻</label>
-    <div class="field"><svg aria-hidden="true"><use href="#watch"/></svg><input type="text" id="time" aria-describedby="timeError" placeholder="00:00:00.000" autocomplete="off" maxlength="16" required></div>
+    <div class="field time-field">
+      <svg aria-hidden="true"><use href="#watch"/></svg>
+      <input type="text" id="time" aria-describedby="timeError" placeholder="00:00:00.000" autocomplete="off" maxlength="16" required>
+      <button type="button" id="openTimePicker" aria-label="時刻ピッカーを開く" title="時刻を選択"><svg aria-hidden="true"><use href="#watch"/></svg></button>
+      <input type="time" id="timePicker" step="0.001" aria-label="時刻を選択">
+    </div>
     <p class="error" id="timeError" role="alert"></p>
   </div>
   <div class="group year" hidden><label for="year">年越しの年</label><select id="year"><option value="">自動判定</option></select></div>
   <div class="group year" hidden><label for="newStamp">基準日時</label><output class="field" id="newStamp"></output></div>
-  <button class="primary" type="submit">判定する</button>
 </form>
 <div class="tools">
 <label class="zone">タイムゾーン<select id="zone"></select></label>
@@ -509,16 +516,75 @@ if (typeof document==='undefined') {
   const home='https://kirameku26.github.io/posttick/';
   const linkBox=el('permalink'),linkButton=el('copyLink');
   let sharing=null,linkTimer;
+  // URL State Manager: URLの生成・復元形式をここに集約する。
+  function getState(id,base){
+    return {
+      id,
+      mode:festive?'newyear':'regular',
+      timezone:zone,
+      base:festive?null:base,
+      // 年越しの自動判定は year を省略し、手動指定だけを保存する。
+      year:festive && year.value?Number(year.value):null
+    };
+  }
+  function serializeState(state){
+    const params=new URLSearchParams({
+      v:'1',
+      id:state.id,
+      tz:state.timezone,
+      mode:state.mode
+    });
+    if(state.mode==='newyear'){
+      if(state.year!==null)params.set('year',String(state.year));
+    }else{
+      params.set('base',String(state.base));
+    }
+    return params;
+  }
+  function buildShareURL(state=getState(postID(url.value),current)){
+    return home+'?'+serializeState(state).toString();
+  }
+  function syncAddressBar(state){
+    if(!state.id || (state.mode==='regular' && state.base===null))return;
+    const next=location.pathname+'?'+serializeState(state).toString();
+    if(location.pathname+location.search!==next){
+      history.replaceState(null,'',next);
+    }
+  }
+  function restoreState(params){
+    const version=params.get('v');
+    const id=params.get('id');
+    const tz=params.get('tz')||device;
+    const y=params.get('year');
+    const b=params.get('base');
+    const requestedMode=params.get('mode');
+
+    if((version!==null && version!=='1') ||
+       !/^\d+$/.test(id||'') || decode(id)===null ||
+       tz.length>80 || (y!==null && b!==null))return null;
+    try{new Intl.DateTimeFormat('en',{timeZone:tz})}catch{return null}
+
+    // vなしの旧URLは year/base の有無からモードを推定する。
+    const mode=requestedMode??(y!==null?'newyear':'regular');
+    if(mode!=='regular' && mode!=='newyear')return null;
+    if(mode==='newyear'){
+      if(b!==null || (y!==null && (!/^\d{4}$/.test(y)||Number(y)<2010||Number(y)>9999)))return null;
+    }else{
+      if(y!==null || (b!==null && (!/^-?\d{1,15}$/.test(b) ||
+        !/^\d{4}-/.test(new Date(Number(b)+offset(Number(b),tz)).toISOString()) ||
+        new Date(Number(b)+offset(Number(b),tz)).getUTCFullYear()<1)))return null;
+    }
+    return {id,tz,mode,year:y,base:b};
+  }
   function updateSharing(post,base,summary){
     el('sharePanel').hidden=post===null||base===null;
     sharing=null;
     if(el('sharePanel').hidden){linkBox.value='';return ''}
     const id=postID(url.value);
+    const state=getState(id,base);
+    const link=buildShareURL(state);
+    syncAddressBar(state);
     const original='https://x.com/i/status/'+id;
-    const params=new URLSearchParams({id,tz:zone});
-    if(festive)params.set('year',String(targetYear));
-    else params.set('base',String(base));
-    const link=home+'?'+params;
     if(linkBox.value!==link){
       clearTimeout(linkTimer);
       linkButton.textContent='URLをコピー';
@@ -652,7 +718,7 @@ if (typeof document==='undefined') {
     }
     if(post===null){
       if(!url.value.trim() && !submit){if(goodDate && clock && !validBase)warn(time,'この地域には存在しない時刻です。');return;}
-      return warn(url,'「/status/」を含むポストのURLか、数字のIDを入力してください。');
+      return warn(url,'URLの形式が正しくありません。');
     }
     if(!festive && !goodDate) return warn(date,'基準日を選んでください。');
     if(!festive && !clock) return warn(time,'時刻は 23:59:59.999 のように入力してください。');
@@ -681,6 +747,22 @@ if (typeof document==='undefined') {
   };
   el('minus').onclick=()=>fix(current-1000);
   el('plus').onclick=()=>fix(current+1000);
+  const timePicker=el('timePicker');
+  el('openTimePicker').onclick=()=>{
+    const parsed=parseTime(time.value);
+    if(parsed)timePicker.value=parsed;
+    if(typeof timePicker.showPicker==='function'){
+      try{timePicker.showPicker();return}catch{}
+    }
+    timePicker.focus();
+    timePicker.click();
+  };
+  timePicker.addEventListener('change',()=>{
+    if(!timePicker.value)return;
+    time.value=timePicker.value;
+    time.dispatchEvent(new Event('input',{bubbles:true}));
+    time.dispatchEvent(new Event('change',{bubbles:true}));
+  });
   selector.onchange=()=>{zone=selector.value;fold.replaceChildren();refresh({showErrors:true})};
   fold.onchange=()=>{manual();refresh({showErrors:true})};
   form.addEventListener('submit',e=>{e.preventDefault();refresh({submit:true})});
@@ -738,22 +820,22 @@ if (typeof document==='undefined') {
   function restore(){
     const params=new URLSearchParams(location.search);
     if(!params.has('id'))return refresh();
-    const id=params.get('id'),tz=params.get('tz')||device;
-    const y=params.get('year'),b=params.get('base');
+    const state=restoreState(params);
     const invalid=()=>{el('badLink').hidden=false;refresh()};
-    if(!/^\d+$/.test(id)||decode(id)===null||tz.length>80||(y!==null&&b!==null))return invalid();
-    try{new Intl.DateTimeFormat('en',{timeZone:tz})}catch{return invalid()}
-    if(y!==null&&(!/^\d{4}$/.test(y)||Number(y)<2010||Number(y)>9999))return invalid();
-    if(b!==null&&(!/^-?\d{1,15}$/.test(b)||!/^\d{4}-/.test(new Date(Number(b)+offset(Number(b),tz)).toISOString())||new Date(Number(b)+offset(Number(b),tz)).getUTCFullYear()<1))return invalid();
-    if(!zones.has(tz))selector.add(new Option(tz,tz));
-    zone=selector.value=tz;
-    url.value='https://x.com/i/status/'+id;
-    if(y!==null){
-      year.value=y;
-      if(year.value!==y){year.add(new Option(y+'年',y));year.value=y}
+    if(!state)return invalid();
+    if(!zones.has(state.tz))selector.add(new Option(state.tz,state.tz));
+    zone=selector.value=state.tz;
+    url.value='https://x.com/i/status/'+state.id;
+    if(state.mode==='newyear'){
+      year.value=state.year??'';
+      if(state.year!==null && year.value!==state.year){
+        year.add(new Option(state.year+'年',state.year));
+        year.value=state.year;
+      }
       return switchMode(true);
     }
-    if(b!==null)return fix(Number(b));
+    year.value='';
+    if(state.base!==null)return fix(Number(state.base));
     refresh();
   }
   restore();
