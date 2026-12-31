@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PostTick | Xの投稿時刻チェッカー</title>
 <meta name="description" content="XのポストURLから、基準日時とのずれを0.001秒単位で計算します。">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PostTick">
+<meta property="og:title" content="PostTick | Xの投稿時刻チェッカー">
+<meta property="og:description" content="Xのポストと指定した時刻や年越しとのずれをミリ秒単位で判定。共有リンクから同じ結果を確認できます。">
+<meta property="og:image" content="https://kirameku26.github.io/posttick/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PostTick | Xの投稿時刻チェッカー">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PostTick | Xの投稿時刻チェッカー">
+<meta name="twitter:description" content="投稿時刻と基準日時のずれをミリ秒単位で判定">
+<meta name="twitter:image" content="https://kirameku26.github.io/posttick/og.png">
 <style>
 *{box-sizing:border-box}
 :root{
@@ -207,6 +220,20 @@ dd small{white-space:nowrap}
  #value{font-size:clamp(1.85rem,var(--size,18cqw),4rem);row-gap:.3em}
  #unit{font-size:1.35rem}
 }
+#sharePanel{border-bottom:1px solid var(--rule);padding:16px 0}
+#sharePanel a{color:var(--mark);text-underline-offset:3px;overflow-wrap:anywhere}
+#sharePanel p{font-size:.94rem;margin-bottom:12px}
+.shareRow,.shareBtns{display:flex;align-items:center;gap:10px}
+.shareBtns{flex-wrap:wrap;margin-top:12px}
+.shareRow input{border:1px solid var(--stroke);border-radius:5px;padding:0 10px;height:42px;font-size:1rem}
+.shareRow input:focus{outline:2px solid var(--mark)}
+.shareRow label{height:auto}
+#sharePanel button,#sharePanel #tweet{border:1px solid var(--stroke);border-radius:5px;padding:0 14px;font-size:.92rem;min-height:42px}
+#sharePanel #tweet{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:bold;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#sharePanel #tweet:hover{text-decoration:underline}
+#sharePanel #copyLink{background:var(--brand);color:white;border-color:var(--brand)}
+#badLink{color:var(--error);margin-top:10px}
+@media(max-width:640px){.shareRow{flex-wrap:wrap}.shareRow label{width:100%}.shareBtns{gap:6px}#sharePanel button,#sharePanel #tweet{padding:0 9px;font-size:.87rem}.shareBtns>*{flex:auto}}
 </style>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNzY1MWY1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS13aWR0aD0iNCI+CjxwYXRoIGQ9Ik02LjggMTMuN2ExNSAxNSAwIDEgMS0uNCAxMy45TTIuNSAyMC41aDhNMTkuOSAyMC42bDctOC40Ii8+CjxjaXJjbGUgY3g9IjE5LjkiIGN5PSIyMC42IiByPSIzIiBzdHJva2U9Im5vbmUiIGZpbGw9IiM3NjUxZjUiLz48L3N2Zz4K">
 
@@ -236,6 +263,7 @@ dd small{white-space:nowrap}
     <button id="newYear" aria-pressed="false">年越し</button>
   </div>
 </div>
+<p id="badLink" role="alert" hidden>共有URLの内容を読み取れません。リンク全体をコピーするか、ポストのURLを入力してください。</p>
 <form novalidate>
   <div class="group link">
     <div class="url-heading"><label for="url">ポストのURLまたはID</label></div>
@@ -286,9 +314,22 @@ dd small{white-space:nowrap}
     <div><dt><svg><use href="#watch"/></svg>基準時刻</dt><dd id="reference"></dd></div>
     <div><dt><svg><use href="#x"/></svg>投稿時刻</dt><dd id="posted"></dd></div>
   </dl>
+  <div id="sharePanel" hidden>
+    <p>元のポスト　<a id="original" target="_blank" rel="noopener noreferrer"></a></p>
+    <div class="shareRow">
+      <label for="permalink">結果の再現URL</label>
+      <input id="permalink" readonly>
+      <button type="button" id="copyLink" aria-live="polite">URLをコピー</button>
+    </div>
+    <div class="shareBtns">
+      <a id="tweet" aria-label="Xに投稿" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#x"/></svg>に投稿</a>
+      <button type="button" id="shareOther">共有</button>
+      <button type="button" id="saveCard">結果画像を保存</button>
+    </div>
+  </div>
 </section>
 <footer>
-  <p class="privacy"><svg><use href="#shield"/></svg>入力内容は外部に送信されません。</p>
+  <p class="privacy"><svg><use href="#shield"/></svg>判定は端末内で行います。共有URLにはポストIDと基準日時・地域が含まれます。</p>
   <p>投稿時刻はポストIDの発行時刻です。</p>
 </footer>
 </main>
@@ -296,7 +337,7 @@ dd small{white-space:nowrap}
 <ol><li>ポストのURLかIDを貼ると、投稿時刻に最も近い分の00秒を基準に判定します。「最寄りの正時」では一番近い毎時00分を使います。</li><li>基準日時を手動で設定すると次のポストでも保持します。「午前0時」は基準日の始まり、「現在時刻」は押した瞬間です。</li><li>タイムゾーンは端末の設定が初期値です。切り替えると入力した日時をその地域の現地時刻として判定し、投稿時刻も同じ地域で表示します。</li></ol>
 <h3>年越し</h3><p>自動判定では投稿に最も近い年越しを選びます。年を指定すると、その年の1月1日午前0時が基準になります。選択中のタイムゾーンで計算します。</p>
 <h3>時刻の書き方</h3><p>24時間表記で 09:30、0930、093015、9時30分、09:30:15.250 などが使えます。</p>
-<h3>判定の仕組み</h3><p>XのポストID（Snowflake）に記録されたIDの発行時刻を使います。投稿ボタンを押した時刻とはずれることがあります。ポストの存在や投稿者は確認しません。</p>
+<h3>結果を共有する</h3><p>再現URLを開くと、同じポストと基準日時で再計算します。Xの投稿画面で文章を編集できます。個別の結果画像は保存してから投稿に添付してください。</p><h3>判定の仕組み</h3><p>XのポストID（Snowflake）に記録されたIDの発行時刻を使います。投稿ボタンを押した時刻とはずれることがあります。ポストの存在や投稿者は確認しません。</p>
 </dialog>
 <dialog id="manual" aria-label="結果をコピー"><h2>結果を選択してコピー</h2><textarea aria-label="判定結果" readonly rows="5"></textarea><button type="button">閉じる</button></dialog>
 <script>
@@ -342,7 +383,7 @@ function nearestYear(ms){
   const y=Number(local(ms)[0].slice(0,4));
   return ms-yearStart(y)<yearStart(y+1)-ms?y:y+1;
 }
-function decode(input) {
+function postID(input) {
   let id = input.trim().normalize('NFKC');
   if (!/^\d+$/.test(id)) {
     if (!/^https?:\/\//i.test(id)) id = 'https://' + id;
@@ -352,6 +393,11 @@ function decode(input) {
     id = link.pathname.match(/^\/(?:(?:\w{1,15}|i\/web)\/)?status(?:es)?\/(\d+)(?:\/(?:photo|video)\/\d+)?\/?$/i)?.[1] || '';
   }
   if (!/^[1-9]\d{10,18}$/.test(id) || BigInt(id) > 9223372036854775807n) return null;
+  return id;
+}
+function decode(input){
+  const id=postID(input);
+  if(!id)return null;
   const ms = Number((BigInt(id) >> 22n) + 1288834974657n);
   return ms < Date.UTC(2010,10,4) || ms > Date.now()+60000 ? null : ms;
 }
@@ -460,6 +506,79 @@ if (typeof document==='undefined') {
     stamp.textContent=t;
     el(id).replaceChildren(small,stamp);
   }
+  const home='https://kirameku26.github.io/posttick/';
+  const linkBox=el('permalink'),linkButton=el('copyLink');
+  let sharing=null,linkTimer;
+  function updateSharing(post,base,summary){
+    el('sharePanel').hidden=post===null||base===null;
+    sharing=null;
+    if(el('sharePanel').hidden){linkBox.value='';return ''}
+    const id=postID(url.value);
+    const original='https://x.com/i/status/'+id;
+    const params=new URLSearchParams({id,tz:zone});
+    if(festive)params.set('year',String(targetYear));
+    else params.set('base',String(base));
+    const link=home+'?'+params;
+    if(linkBox.value!==link){
+      clearTimeout(linkTimer);
+      linkButton.textContent='URLをコピー';
+      linkBox.value=link;
+    }
+    const title=festive?targetYear+'年の年越し':'基準時刻';
+    const message='PostTick ｜ '+title+'との差　'+summary+'\n基準　'+local(base).join(' ')+' '+labelOffset(base)+'\n元のポスト　'+original;
+    sharing={title,summary,post,base,id,original,link,message};
+    el('original').href=original;
+    el('original').textContent=original;
+    el('tweet').href='https://twitter.com/intent/tweet?'+new URLSearchParams({text:message+'\n判定結果',url:link});
+    return '\n元のポスト　'+original+'\n再現URL　'+link;
+  }
+  linkBox.onclick=()=>linkBox.select();
+  function manualCopy(text){
+    const box=document.querySelector('textarea');box.value=text;
+    el('manual').showModal();box.select();
+  }
+  linkButton.onclick=async()=>{
+    const text=linkBox.value;
+    try{await navigator.clipboard.writeText(text)}
+    catch{manualCopy(text);return}
+    if(text!==linkBox.value)return;
+    clearTimeout(linkTimer);linkButton.textContent='コピーしました';
+    linkTimer=setTimeout(()=>linkButton.textContent='URLをコピー',1800);
+  };
+  el('shareOther').textContent=navigator.share?'共有':'共有文をコピー';
+  el('shareOther').onclick=async()=>{
+    if(!sharing)return;
+    const {message,link}=sharing;
+    const text=message+'\n'+link;
+    try{
+      if(navigator.share)await navigator.share({title:'PostTick',text:message,url:link});
+      else{await navigator.clipboard.writeText(text);el('shareOther').textContent='コピーしました';setTimeout(()=>el('shareOther').textContent='共有文をコピー',1800)}
+    }catch(e){if(e.name!=='AbortError')manualCopy(text)}
+  };
+  el('saveCard').onclick=()=>{
+    if(!sharing)return;
+    const {title,summary,post,base,id,original}=sharing;
+    const canvas=document.createElement('canvas');
+    canvas.width=1200;canvas.height=630;
+    const ctx=canvas.getContext('2d');
+    function line(text,x,y,size,color='#242426',weight=700){
+      ctx.fillStyle=color;ctx.font=weight+' '+size+'px sans-serif';
+      ctx.fillText(text,x,y,1200-x-64);
+    }
+    ctx.fillStyle='white';ctx.fillRect(0,0,1200,630);
+    ctx.fillStyle='#6037d9';ctx.fillRect(64,0,257,92);
+    line('PostTick',95,62,44,'white');
+    line(title+'との差',64,173,38);
+    line(summary,60,295,90,post===base?'#087647':post<base?'#026b9e':'#6037d9');
+    ctx.fillStyle='#d9d9dd';ctx.fillRect(64,349,1072,2);
+    for(const [i,ms] of [base,post].entries()){
+      line(i?'投稿時刻':'基準時刻',64,420+i*62,31);
+      line(local(ms).join(' ')+'   '+labelOffset(ms),260,420+i*62,34);
+    }
+    line(zone+'   ·   '+original,64,574,26,'#5c5d64',400);
+    const a=document.createElement('a');
+    a.href=canvas.toDataURL('image/png');a.download='PostTick-'+id+'.png';a.click();
+  };
   function render(post,base) {
     const valid=post!==null && base!==null;
     const diff=valid?post-base:null;
@@ -478,7 +597,8 @@ if (typeof document==='undefined') {
     el('unit').textContent=valid?unit:post!==null?'基準日時を確認してください':url.value.trim()?'URLまたはIDを確認してください':'ポストのURLかIDを貼り付けてください';
     showTime('reference',base);showTime('posted',post);gauge(diff);
     copy.disabled=!valid;
-    const newReport=valid?[(festive?targetYear+'年の年越し':'判定結果')+'　'+num+unit,'基準時刻　'+local(base).join(' ')+' '+zone+' '+labelOffset(base),'投稿時刻　'+local(post).join(' ')+' '+zone+' '+labelOffset(post)].join('\n'):'';
+    const links=updateSharing(post,base,num+unit);
+    const newReport=valid?[(festive?targetYear+'年の年越し':'判定結果')+'　'+num+unit,'基準時刻　'+local(base).join(' ')+' '+zone+' '+labelOffset(base),'投稿時刻　'+local(post).join(' ')+' '+zone+' '+labelOffset(post)].join('\n')+links:'';
     if(newReport!==report){
       report=newReport;
       clearTimeout(timer);
@@ -571,6 +691,7 @@ if (typeof document==='undefined') {
   });
   for(const field of [url,date,time]){
     field.addEventListener('input',e=>{
+      el('badLink').hidden=true;
       if(field!==url){if(mode!=='manual' && date.value && time.value)manual();mode='manual';fold.replaceChildren()}
       if(field===date) customDate=true;
       if(field===time) customTime=true;
@@ -597,8 +718,7 @@ if (typeof document==='undefined') {
       if(report!==text)return;
       cap.textContent='コピーしました';clearTimeout(timer);timer=setTimeout(()=>cap.textContent='結果をコピー',2000);
     }catch{
-      const box=document.querySelector('textarea');box.value=text;
-      el('manual').showModal();box.select();
+      manualCopy(text);
     }
   };
   document.querySelector('#manual button').onclick=()=>el('manual').close();
@@ -615,7 +735,28 @@ if (typeof document==='undefined') {
     theme(dark);try{localStorage.setItem('dark',String(dark))}catch{}
   };
   try{theme(localStorage.getItem('dark')==='true')}catch{}
-  refresh();
+  function restore(){
+    const params=new URLSearchParams(location.search);
+    if(!params.has('id'))return refresh();
+    const id=params.get('id'),tz=params.get('tz')||device;
+    const y=params.get('year'),b=params.get('base');
+    const invalid=()=>{el('badLink').hidden=false;refresh()};
+    if(!/^\d+$/.test(id)||decode(id)===null||tz.length>80||(y!==null&&b!==null))return invalid();
+    try{new Intl.DateTimeFormat('en',{timeZone:tz})}catch{return invalid()}
+    if(y!==null&&(!/^\d{4}$/.test(y)||Number(y)<2010||Number(y)>9999))return invalid();
+    if(b!==null&&(!/^-?\d{1,15}$/.test(b)||!/^\d{4}-/.test(new Date(Number(b)+offset(Number(b),tz)).toISOString())||new Date(Number(b)+offset(Number(b),tz)).getUTCFullYear()<1))return invalid();
+    if(!zones.has(tz))selector.add(new Option(tz,tz));
+    zone=selector.value=tz;
+    url.value='https://x.com/i/status/'+id;
+    if(y!==null){
+      year.value=y;
+      if(year.value!==y){year.add(new Option(y+'年',y));year.value=y}
+      return switchMode(true);
+    }
+    if(b!==null)return fix(Number(b));
+    refresh();
+  }
+  restore();
 }
 
 </script>
