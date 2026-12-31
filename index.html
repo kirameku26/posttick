@@ -312,8 +312,8 @@ dd small{white-space:nowrap}
 <span class="field-label">基準時刻の丸め方</span>
 <div class="rounding-controls">
   <select id="rounding" aria-label="投稿時刻から基準時刻を決める方法">
-    <option value="second">秒単位</option>
-    <option value="auto" selected>分単位</option>
+    <option value="second" selected>秒単位</option>
+    <option value="auto">分単位</option>
     <option value="hour">時間単位</option>
     <option value="day">日単位</option>
   </select>
@@ -474,7 +474,7 @@ if (typeof document==='undefined') {
   const el=id=>document.getElementById(id);
   const url=el('url'), date=el('date'), time=el('time'), form=document.querySelector('form');
   const copy=el('copyResult'), cap=copy.querySelector('span');
-  let report='', timer, mode='auto',customDate=false,customTime=false;
+  let report='', timer, mode='second',customDate=false,customTime=false;
   const result=document.querySelector('.result'), selector=el('zone'),fold=el('fold');
   const zones=new Set([device,'Asia/Tokyo','UTC','Asia/Shanghai','Asia/Seoul','Asia/Kolkata','Europe/London','Europe/Paris','America/New_York','America/Los_Angeles','Australia/Sydney',...(Intl.supportedValuesOf?.('timeZone')||[])]);
   const names={'Asia/Tokyo':'東京','UTC':'協定世界時','America/New_York':'ニューヨーク','America/Los_Angeles':'ロサンゼルス','Europe/London':'ロンドン','Asia/Shanghai':'上海','Asia/Seoul':'ソウル','Europe/Paris':'パリ','Australia/Sydney':'シドニー'};
