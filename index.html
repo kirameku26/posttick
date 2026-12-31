@@ -80,10 +80,7 @@ input::placeholder{color:var(--quiet);opacity:1}
 .date,input[type=date]{cursor:pointer}
 input[type=date]{position:relative;width:100%}
 .time-field{position:relative}
-.time-field #openTimePicker{width:34px;min-width:34px;height:34px;min-height:34px;border-radius:4px;color:var(--quiet)}
-.time-field #openTimePicker:hover{background:var(--faint)}
-.time-field #openTimePicker svg{width:19px;height:19px}
-.time-field #timePicker{position:absolute;right:0;top:0;width:36px;height:100%;opacity:0;pointer-events:none;border:0}\n
+.time-field{position:relative}
 input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;margin:0;padding:0;opacity:0;width:100%;height:100%;cursor:pointer}
 input::-webkit-date-and-time-value{text-align:left}
 #time,#date{font-size:1.06rem}
@@ -212,11 +209,9 @@ select{max-width:100%;min-width:0;flex:1;font-weight:400;border-color:var(--stro
 
 .quick select{width:auto;min-width:112px;max-width:160px;flex:0 1 auto;min-height:40px;border-color:var(--stroke);font-size:.9rem}
 .rounding-controls{display:flex;align-items:stretch;gap:8px;min-width:0}
-.rounding-controls select{min-width:112px;max-width:160px}
-#roundingApply{min-width:92px;min-height:44px;padding:0 18px;font-size:1rem;font-weight:650;border:1px solid var(--mark);background:var(--mark);color:white;border-radius:7px}
-#roundingApply:disabled{opacity:.45;cursor:not-allowed}
+.rounding-controls select{width:100%;min-width:112px;max-width:220px}
 
-@media(max-width:640px){.quick label{grid-column:1/-1}.rounding-controls{grid-column:1/-1;width:100%}.rounding-controls select{width:0;max-width:none;flex:1}#roundingApply{flex:0 0 104px}}
+@media(max-width:640px){.quick label{grid-column:1/-1}.rounding-controls{grid-column:1/-1;width:100%}.rounding-controls select{width:100%;max-width:220px;flex:1}}
 .quick button:enabled:hover{background:var(--faint);text-decoration:none;border-color:var(--mark)}
 .quick button:disabled{opacity:.65}
 .quick button[aria-pressed=true]{color:var(--mark);border-color:currentColor;font-weight:bold}
@@ -304,9 +299,7 @@ dd small{white-space:nowrap}
     <span class="field-label">基準時刻</span>
     <div class="field time-field">
       <svg aria-hidden="true"><use href="#watch"/></svg>
-      <input type="text" id="time" aria-describedby="timeError" placeholder="00:00:00.000" autocomplete="off" maxlength="16" required>
-      <button type="button" id="openTimePicker" aria-label="時刻ピッカーを開く" title="時刻を選択"><svg aria-hidden="true"><use href="#watch"/></svg></button>
-      <input type="time" id="timePicker" step="0.001" aria-label="時刻を選択">
+      <input type="time" id="time" step="0.001" aria-describedby="timeError" required>
     </div>
     <p class="error" id="timeError" role="alert"></p>
   </div>
@@ -324,13 +317,13 @@ dd small{white-space:nowrap}
     <option value="hour">時間単位</option>
     <option value="day">日単位</option>
   </select>
-  <button type="button" id="roundingApply" disabled>適用</button>
 </div>
 
-<button id="now" title="現在時刻を基準にする">現在時刻</button>
+
 <button id="midnight" title="選択中のタイムゾーンで今日の日付の午前0時を設定">今日の0時</button>
-<button id="minus" title="基準時刻を1秒戻す">−1秒</button>
-<button id="plus" title="基準時刻を1秒進める">＋1秒</button>
+<button type="button" id="setCurrentTime" title="選択中のタイムゾーンで現在時刻を設定">現在時刻</button>
+
+
 </div><p id="yearHint" hidden></p></div>
 <label class="ambiguous" hidden id="repeat">同じ時刻が2回あります<select id="fold"></select></label>
 <noscript>ダウンロードしたHTMLを、JavaScriptが有効なブラウザで開いてください。</noscript>
@@ -481,7 +474,7 @@ if (typeof document==='undefined') {
   const el=id=>document.getElementById(id);
   const url=el('url'), date=el('date'), time=el('time'), form=document.querySelector('form');
   const copy=el('copyResult'), cap=copy.querySelector('span');
-  let report='', timer, mode='auto', appliedRounding='auto',customDate=false,customTime=false;
+  let report='', timer, mode='auto',customDate=false,customTime=false;
   const result=document.querySelector('.result'), selector=el('zone'),fold=el('fold');
   const zones=new Set([device,'Asia/Tokyo','UTC','Asia/Shanghai','Asia/Seoul','Asia/Kolkata','Europe/London','Europe/Paris','America/New_York','America/Los_Angeles','Australia/Sydney',...(Intl.supportedValuesOf?.('timeZone')||[])]);
   const names={'Asia/Tokyo':'東京','UTC':'協定世界時','America/New_York':'ニューヨーク','America/Los_Angeles':'ロサンゼルス','Europe/London':'ロンドン','Asia/Shanghai':'上海','Asia/Seoul':'ソウル','Europe/Paris':'パリ','Australia/Sydney':'シドニー'};
@@ -706,16 +699,10 @@ if (typeof document==='undefined') {
       el(f.id+'Error').textContent='';
     });
   }
-  function updateRoundingApplyState(post=decode(url.value)){
-    const hasValidPost=post!==null;
-    const changed=el('rounding').value!==appliedRounding;
-    el('roundingApply').disabled=!(hasValidPost && changed);
-  }
   function refresh({submit=false,showErrors=false}={}) {
     clearError();
     el('clear').hidden=!url.value;
     const post=decode(url.value);
-    updateRoundingApplyState(post);
     if(!festive && post===null && mode!=='manual'){date.value=time.value=''}
     if(!festive && post!==null && mode!=='manual'){
       if(mode==='none'){
@@ -775,42 +762,24 @@ if (typeof document==='undefined') {
   }
   function manual(){
     mode='manual';customDate=customTime=true;
-    el('roundingApply').disabled=true;
   }
   function fix(ms){manual();setInstant(ms);refresh({showErrors:true})}
-  el('rounding').onchange=()=>updateRoundingApplyState();
-  el('roundingApply').onclick=()=>{
-    mode=appliedRounding=el('rounding').value;
+  el('rounding').onchange=()=>{
+    mode=el('rounding').value;
     customDate=customTime=false;
     date.value=time.value='';
-    el('roundingApply').disabled=true;
     refresh();
   };
-  el('now').onclick=()=>fix(Math.floor(Date.now()/1000)*1000);
   el('midnight').onclick=()=>{
     // 選択中のタイムゾーンで、今日の日付の午前0時を選ぶ。
     const today=local(Date.now())[0];
     const midnight=candidates(today,'00:00:00.000');
     if(midnight.length)fix(midnight[0]);
   };
-  el('minus').onclick=()=>fix(current-1000);
-  el('plus').onclick=()=>fix(current+1000);
-  const timePicker=el('timePicker');
-  el('openTimePicker').onclick=()=>{
-    const parsed=parseTime(time.value);
-    if(parsed)timePicker.value=parsed;
-    if(typeof timePicker.showPicker==='function'){
-      try{timePicker.showPicker();return}catch{}
-    }
-    timePicker.focus();
-    timePicker.click();
+  el('setCurrentTime').onclick=()=>{
+    // 現在の瞬間を、選択中のタイムゾーンで秒単位にして基準日時へ反映する。
+    fix(Math.floor(Date.now()/1000)*1000);
   };
-  timePicker.addEventListener('change',()=>{
-    if(!timePicker.value)return;
-    time.value=timePicker.value;
-    time.dispatchEvent(new Event('input',{bubbles:true}));
-    time.dispatchEvent(new Event('change',{bubbles:true}));
-  });
   selector.onchange=()=>{zone=selector.value;fold.replaceChildren();refresh({showErrors:true})};
   fold.onchange=()=>{manual();refresh({showErrors:true})};
   form.addEventListener('submit',e=>{e.preventDefault();refresh({submit:true})});
