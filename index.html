@@ -734,7 +734,6 @@ if (typeof document==='undefined') {
     current=base;
     const validBase=base!==null;
     
-    for(const id of ['minus','plus'])el(id).disabled=!validBase||!/^\d{4}-/.test(new Date(base+(id==='minus'?-1000:1000)+offset(base)).toISOString());
     el('zoneTag').textContent=labelOffset(base??post??Date.now())+(post!==null && validBase && offset(post)!==offset(base)?' / '+labelOffset(post):'');
     render(post,base);
 
