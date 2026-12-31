@@ -42,7 +42,7 @@ svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;fill:none;stroke
 .intro{margin:24px 0 22px}
 h1{font-size:clamp(1.7rem,2.65vw,2.25rem);letter-spacing:-.045em;line-height:1.26;font-weight:800}
 .url-heading{display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:0 6px}
-#sample{min-height:32px;margin:-5px 0 -4px;color:var(--mark);white-space:nowrap}
+
 form{display:grid;grid-template-columns:minmax(0,1fr) 184px 186px 132px;gap:16px;align-items:start}
 .group{min-width:0}
 label{display:block;height:var(--label);font-size:.94rem;font-weight:600}
@@ -69,7 +69,7 @@ input::-webkit-date-and-time-value{text-align:left}
 .result[data-state=early]{--signal:var(--early)}
 .result[data-state=exact]{--signal:var(--exact)}
 h2{font-size:1.18rem;letter-spacing:-.01em;line-height:1.5}
-#exampleLabel{font-size:.86rem;color:var(--quiet);font-weight:500;display:inline-block;border-left:1px solid var(--stroke);padding-left:12px;margin-left:12px;vertical-align:middle}
+
 #copyResult{font-weight:500}
 #copyResult svg{width:18px;height:18px}
 .output{
@@ -131,12 +131,12 @@ textarea{display:block;width:100%;margin:1em 0}
  h1{font-size:clamp(1.22rem,5.8vw,1.66rem)}
  .intro{margin:20px 0 15px;display:block}
  form{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
- #sample{font-size:.85rem;margin:-6px 0}
+
  label{font-size:.89rem}
  .primary{grid-column:1/-1;margin:0}
  #date,#time{font-size:1rem}
  .result{margin-top:20px;padding-top:8px}
- h2{font-size:1rem}#exampleLabel{font-size:.78rem;padding-left:7px;margin-left:7px}
+ h2{font-size:1rem}
  #copyResult{font-size:.86rem;gap:5px}
  .output{margin:16px 0 24px;gap:10px}
  #value{font-size:var(--size,19cqw)}
@@ -177,6 +177,20 @@ textarea{display:block;width:100%;margin:1em 0}
  dl>div{min-height:54px}
 }
 
+.tools,.quick,.zone,.ambiguous{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.tools{margin-top:16px;justify-content:space-between;gap:10px 16px}
+.zone,.ambiguous{font-size:.9rem;font-weight:600;height:auto;min-width:0}
+select,.quick button{border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--ink);padding:0 10px;min-height:38px;font:inherit;cursor:pointer}
+select{max-width:100%;min-width:0;flex:1;font-weight:400;border-color:var(--stroke);width:235px}
+.quick{font-size:.87rem;gap:6px}
+.quick button:enabled:hover{background:var(--faint);text-decoration:none;border-color:var(--mark)}
+.quick button:disabled{opacity:.65}
+.quick button[aria-pressed=true]{color:var(--mark);border-color:currentColor;font-weight:bold}
+.ambiguous{margin-top:12px}
+.ambiguous select{flex:none}
+#zoneTag{font-size:.85rem;font-weight:400;color:var(--quiet);margin-left:10px}
+dd small{white-space:nowrap}
+@media(max-width:640px){.zone,.quick{width:100%}.zone select{width:0}.quick{display:grid;grid-template-columns:repeat(3,1fr)}.quick button{padding:0 2px;min-height:40px}#zoneTag{display:block;margin:0;font-size:.76rem}.result{margin-top:16px}.top{flex-wrap:wrap}.tools{margin-top:12px}.ambiguous select{width:100%}}
 </style>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNzY1MWY1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS13aWR0aD0iNCI+CjxwYXRoIGQ9Ik02LjggMTMuN2ExNSAxNSAwIDEgMS0uNCAxMy45TTIuNSAyMC41aDhNMTkuOSAyMC42bDctOC40Ii8+CjxjaXJjbGUgY3g9IjE5LjkiIGN5PSIyMC42IiByPSIzIiBzdHJva2U9Im5vbmUiIGZpbGw9IiM3NjUxZjUiLz48L3N2Zz4K">
 
@@ -204,7 +218,7 @@ textarea{display:block;width:100%;margin:1em 0}
 </div>
 <form novalidate>
   <div class="group link">
-    <div class="url-heading"><label for="url">ポストのURLまたはID</label><button type="button" id="sample">入力例を使う</button></div>
+    <div class="url-heading"><label for="url">ポストのURLまたはID</label></div>
     <div class="field url">
       <svg aria-hidden="true"><use href="#x"/></svg>
       <input id="url" aria-describedby="urlError" placeholder="https://x.com/…/status/…" spellcheck="false" autocapitalize="off" autocomplete="off" inputmode="url" maxlength="1024">
@@ -218,16 +232,26 @@ textarea{display:block;width:100%;margin:1em 0}
     <p class="error" id="dateError" role="alert"></p>
   </div>
   <div class="group">
-    <label for="time">基準時刻 <span>（JST）</span></label>
+    <label for="time">基準時刻</label>
     <div class="field"><svg aria-hidden="true"><use href="#watch"/></svg><input type="text" id="time" aria-describedby="timeError" placeholder="00:00:00.000" autocomplete="off" maxlength="16" required></div>
     <p class="error" id="timeError" role="alert"></p>
   </div>
   <button class="primary" type="submit">判定する</button>
 </form>
+<div class="tools">
+<label class="zone">タイムゾーン<select id="zone"></select></label>
+<div class="quick" role="group" aria-label="基準日時を設定">
+<button id="auto" title="投稿時刻に最も近い分の00秒">最寄りの分</button>
+<button id="hour" title="投稿時刻に最も近い正時">最寄りの正時</button>
+<button id="now">現在時刻</button>
+<button id="midnight">午前0時</button>
+<button id="minus">−1秒</button><button id="plus">＋1秒</button>
+</div></div>
+<label class="ambiguous" hidden id="repeat">同じ時刻が2回あります<select id="fold"></select></label>
 <noscript>ダウンロードしたHTMLを、JavaScriptが有効なブラウザで開いてください。</noscript>
 <section class="result" aria-labelledby="answer">
   <div class="top">
-    <h2 id="answer">基準時刻との差<span id="exampleLabel" hidden>入力例</span></h2>
+    <h2 id="answer">基準時刻との差<span id="zoneTag"></span></h2>
     <button type="button" id="copyResult" disabled><svg><use href="#copy"/></svg><span aria-live="polite">結果をコピー</span></button>
   </div>
   <div class="output" aria-atomic="true" aria-live="polite"><strong id="value"></strong><span id="unit"></span></div>
@@ -247,15 +271,38 @@ textarea{display:block;width:100%;margin:1em 0}
 </footer>
 </main>
 <dialog aria-labelledby="how"><div class="top"><h2 id="how">使い方</h2><button id="close" aria-label="閉じる"><svg><use href="#cross"/></svg></button></div>
-<ol><li>Xでポストのリンクをコピーして、URL欄に貼り付けます。数字のIDだけでも使えます。表示中の入力例にそのまま貼り付けられます。</li><li>基準日と時刻を日本時間で指定します。最初は投稿時刻に最も近い分の00秒が入ります。手動で変更した項目は、別のポストを入力しても保持されます。</li><li>URLや日時を変えると自動で判定します。基準より早い場合はマイナス、遅い場合はプラスで表示します。</li></ol>
-<h3>時刻の入力例</h3><p>09:30、09:30:15、09:30:15.250 のように、24時間表記で入力してください。</p>
+<ol><li>ポストのURLかIDを貼ると、投稿時刻に最も近い分の00秒を基準に判定します。「最寄りの正時」では一番近い毎時00分を使います。</li><li>基準日時を手動で設定すると次のポストでも保持します。「午前0時」は基準日の始まり、「現在時刻」は押した瞬間です。</li><li>タイムゾーンは端末の設定が初期値です。切り替えると入力した日時をその地域の現地時刻として判定し、投稿時刻も同じ地域で表示します。</li></ol>
+<h3>時刻の書き方</h3><p>24時間表記で 09:30、0930、093015、9時30分、09:30:15.250 などが使えます。</p>
 <h3>判定の仕組み</h3><p>XのポストID（Snowflake）に記録されたIDの発行時刻を使います。投稿ボタンを押した時刻とはずれることがあります。ポストの存在や投稿者は確認しません。</p>
 </dialog>
 <dialog id="manual" aria-label="結果をコピー"><h2>結果を選択してコピー</h2><textarea aria-label="判定結果" readonly rows="5"></textarea><button type="button">閉じる</button></dialog>
 <script>
 'use strict';
-const JST = 32400000;
-const sample = 'x.com/i/status/2123839037568061684';
+const device=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+let zone=device;
+const formats=new Map();
+function offset(ms,z=zone){
+  if(!formats.has(z)) formats.set(z,new Intl.DateTimeFormat('en-US',{timeZone:z,timeZoneName:'longOffset',hour:'numeric'}));
+  const name=formats.get(z).formatToParts(ms).find(p=>p.type==='timeZoneName').value;
+  const m=name.match(/^GMT([+-])(\d+):(\d+)(?::(\d+))?$/);
+  return m?(m[1]==='-'?-1:1)*(m[2]*3600+m[3]*60+Number(m[4]||0))*1000:0;
+}
+function labelOffset(ms,z=zone){
+ const n=offset(ms,z), a=Math.abs(n);
+ return 'UTC'+(n<0?'−':'+')+new Date(a).toISOString().slice(11,a%60000?19:16);
+}
+function candidates(d,t,z=zone){
+ const wall=Date.parse(d+'T'+t+'Z');
+ if(!Number.isFinite(wall))return [];
+ const offsets=new Set([-1,0,1].map(i=>offset(wall+i*86400000,z)));
+ return [...offsets].map(o=>wall-o).filter(ms=>ms+offset(ms,z)===wall).sort((a,b)=>a-b);
+}
+function nearest(post,step){
+ const wall=post+offset(post);
+ const rounded=Math.round(wall/step)*step;
+ const [d,t]=new Date(rounded).toISOString().slice(0,23).split('T');
+ return candidates(d,t).sort((a,b)=>Math.abs(a-post)-Math.abs(b-post))[0]??(post+rounded-wall);
+}
 function decode(input) {
   let id = input.trim().normalize('NFKC');
   if (!/^\d+$/.test(id)) {
@@ -269,9 +316,11 @@ function decode(input) {
   const ms = Number((BigInt(id) >> 22n) + 1288834974657n);
   return ms < Date.UTC(2010,10,4) || ms > Date.now()+60000 ? null : ms;
 }
-function local(ms) { return new Date(ms+JST).toISOString().slice(0,23).split('T'); }
+function local(ms) { return new Date(ms+offset(ms)).toISOString().slice(0,23).split('T'); }
 function parseTime(str) {
   let s = str.normalize('NFKC').trim();
+  const jp=s.match(/^(\d{1,2})時(?:(\d{1,2})分)?(?:(\d{1,2}(?:\.\d{1,3})?)秒)?$/);
+  if(jp)s=jp[1]+':'+(jp[2]||0)+':'+(jp[3]||0);
   if (/^\d{4}(\d{2})?$/.test(s)) s=s.match(/../g).join(':');
   const m=s.match(/^(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d{1,3}))?)?$/);
   if (!m || +m[1]>23 || +m[2]>59 || +m[3]>59) return null;
@@ -303,10 +352,18 @@ if (typeof document==='undefined') {
   const el=id=>document.getElementById(id);
   const url=el('url'), date=el('date'), time=el('time'), form=document.querySelector('form');
   const copy=el('copyResult'), cap=copy.querySelector('span');
-  let report='', last=null, customDate=false, customTime=false, timer;
-  let previous=null;
-  const result=document.querySelector('.result');
-  const sampleButton=el('sample');
+  let report='', timer, mode='auto',customDate=false,customTime=false;
+  const result=document.querySelector('.result'), selector=el('zone'),fold=el('fold');
+  const zones=new Set([device,'Asia/Tokyo','UTC','Asia/Shanghai','Asia/Seoul','Asia/Kolkata','Europe/London','Europe/Paris','America/New_York','America/Los_Angeles','Australia/Sydney',...(Intl.supportedValuesOf?.('timeZone')||[])]);
+  const names={'Asia/Tokyo':'東京','UTC':'協定世界時','America/New_York':'ニューヨーク','America/Los_Angeles':'ロサンゼルス','Europe/London':'ロンドン','Asia/Shanghai':'上海','Asia/Seoul':'ソウル','Europe/Paris':'パリ','Australia/Sydney':'シドニー'};
+  for(const z of zones)selector.add(new Option((z===device?'端末 · ':'')+(names[z]?names[z]+' / ':'')+z,z));
+  selector.value=device;
+  function setInstant(ms){
+    [date.value,time.value]=local(ms);
+    fold.value='0';
+    chosen=ms;
+  }
+  let chosen=null, current=null;
   const icons = Array.from({length:81},(_,i)=>{
     const tick=document.createElement('i');
     tick.style.left=(i*1.25)+'%';
@@ -335,7 +392,7 @@ if (typeof document==='undefined') {
     const [d,t]=local(ms), small=document.createElement('small');
     small.textContent=d.replaceAll('-','/');
     const stamp=document.createElement('time');
-    stamp.dateTime=d+'T'+t+'+09:00';
+    stamp.dateTime=new Date(ms).toISOString(); stamp.title=zone+' '+labelOffset(ms);
     stamp.textContent=t;
     el(id).replaceChildren(small,stamp);
   }
@@ -349,7 +406,7 @@ if (typeof document==='undefined') {
     el('unit').textContent=valid?unit:post!==null?'基準日時を確認してください':url.value.trim()?'URLまたはIDを確認してください':'ポストのURLかIDを貼り付けてください';
     showTime('reference',base);showTime('posted',post);gauge(diff);
     copy.disabled=!valid;
-    const newReport=valid?['判定結果　'+num+' '+unit,'基準時刻　'+local(base).join(' ')+' JST','投稿時刻　'+local(post).join(' ')+' JST'].join('\n'):'';
+    const newReport=valid?['判定結果　'+num+' '+unit,'基準時刻　'+local(base).join(' ')+' '+zone+' '+labelOffset(base),'投稿時刻　'+local(post).join(' ')+' '+zone+' '+labelOffset(post)].join('\n'):'';
     if(newReport!==report){
       report=newReport;
       clearTimeout(timer);
@@ -366,21 +423,30 @@ if (typeof document==='undefined') {
     clearError();
     el('clear').hidden=!url.value;
     const post=decode(url.value);
-    if(post!==null && post!==last){
-      const [d,t]=local(Math.round(post/60000)*60000);
-      if(!customDate) date.value=customTime?local(post)[0]:d;
-      if(!customTime) time.value=t;
+    if(post===null && mode!=='manual'){date.value=time.value=''}
+    if(post!==null && mode!=='manual'){
+      setInstant(nearest(post,mode==='hour'?3600000:60000));
+    }else if(post!==null){
+      if(!customDate)date.value=local(post)[0];
+      if(!customTime)time.value=local(nearest(post,60000))[1];
     }
-    last=post;
     const clock=parseTime(time.value);
     const goodDate=date.validity.valid && !!date.value;
-    const base=goodDate && clock ? Date.parse(date.value+'T'+clock+'+09:00') : NaN;
-    const validBase=Number.isFinite(base);
-    render(post,validBase?base:null);
-    const isExample=url.value===sample && !customDate && !customTime;
-    el('exampleLabel').hidden=!isExample;
-    if(url.value!==sample) previous=null;
-    sampleButton.textContent=previous?'入力に戻る':isExample?'入力例をクリア':'入力例を使う';
+    const options=goodDate && clock?candidates(date.value,clock):[];
+    const index=chosen!==null?options.indexOf(chosen):Number(fold.value);
+    chosen=null;
+    el('repeat').hidden=options.length<2;
+    if(options.length>1){
+      fold.replaceChildren(...options.map((v,i)=>new Option((i+1)+'回目　'+labelOffset(v),String(i))));
+      fold.value=String(Math.max(0,index));
+    }else fold.replaceChildren();
+    const base=options[index]??options[0]??null;
+    current=base;
+    const validBase=base!==null;
+    for(const id of ['auto','hour'])el(id).setAttribute('aria-pressed',String(mode===id));
+    for(const id of ['minus','plus'])el(id).disabled=!validBase||!/^\d{4}-/.test(new Date(base+(id==='minus'?-1000:1000)+offset(base)).toISOString());
+    el('zoneTag').textContent=labelOffset(base??post??Date.now())+(post!==null && validBase && offset(post)!==offset(base)?' / '+labelOffset(post):'');
+    render(post,base);
 
     function warn(field,message) {
       if(!submit && !showErrors) return;
@@ -389,12 +455,12 @@ if (typeof document==='undefined') {
       if(submit) field.focus();
     }
     if(post===null){
-      if(!url.value.trim() && !submit) return;
+      if(!url.value.trim() && !submit){if(goodDate && clock && !validBase)warn(time,'この地域には存在しない時刻です。');return;}
       return warn(url,'「/status/」を含むポストのURLか、数字のIDを入力してください。');
     }
     if(!goodDate) return warn(date,'基準日を選んでください。');
     if(!clock) return warn(time,'時刻は 23:59:59.999 のように入力してください。');
-    if(!validBase) return warn(date,'基準日時を確認してください。');
+    if(!validBase) return warn(time,'この地域には存在しない時刻です。別の時刻を指定してください。');
     if(!submit) return;
     time.value=clock;
     const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -404,9 +470,23 @@ if (typeof document==='undefined') {
       document.querySelector('.result').scrollIntoView({block:'nearest',behavior:reduce?'instant':'smooth'});
     }
   }
-  function example() {
-    customDate=customTime=false;last=null;url.value=sample;refresh({showErrors:true});
+  function manual(){
+    mode='manual';customDate=customTime=true;
   }
+  function fix(ms){manual();setInstant(ms);refresh({showErrors:true})}
+  for(const id of ['auto','hour'])el(id).onclick=()=>{
+    mode=id;customDate=customTime=false;
+    date.value=time.value='';refresh();
+  };
+  el('now').onclick=()=>fix(Date.now());
+  el('midnight').onclick=()=>{
+    manual();if(!date.value)date.value=local(Date.now())[0];
+    time.value='00:00:00.000';refresh({showErrors:true});
+  };
+  el('minus').onclick=()=>fix(current-1000);
+  el('plus').onclick=()=>fix(current+1000);
+  selector.onchange=()=>{zone=selector.value;fold.replaceChildren();refresh({showErrors:true})};
+  fold.onchange=()=>{manual();refresh({showErrors:true})};
   form.addEventListener('submit',e=>{e.preventDefault();refresh({submit:true})});
   // Replace the previous URL on a full paste while keeping native paste and undo.
   url.addEventListener('paste',e=>{
@@ -415,6 +495,7 @@ if (typeof document==='undefined') {
   });
   for(const field of [url,date,time]){
     field.addEventListener('input',e=>{
+      if(field!==url){if(mode!=='manual' && date.value && time.value)manual();mode='manual';fold.replaceChildren()}
       if(field===date) customDate=true;
       if(field===time) customTime=true;
       refresh({showErrors:field===url || e.inputType==='insertFromPaste'});
@@ -433,23 +514,6 @@ if (typeof document==='undefined') {
     if(e.target!==date){try{date.showPicker()}catch{date.focus()}}
   });
   el('clear').onclick=()=>{url.value='';refresh();url.focus()};
-  sampleButton.onclick=()=>{
-    if(!previous && el('exampleLabel').hidden){
-      previous={url:url.value,date:date.value,time:time.value,customDate,customTime};
-      example();
-    }else{
-      const saved=previous;
-      previous=null;
-      url.value=saved?.url||'';
-      date.value=saved?.date||'';
-      time.value=saved?.time||'';
-      customDate=saved?.customDate||false;
-      customTime=saved?.customTime||false;
-      last=decode(url.value);
-      refresh({showErrors:true});
-      url.focus();
-    }
-  };
   copy.onclick=async()=>{
     const text=report;
     try {
@@ -475,7 +539,7 @@ if (typeof document==='undefined') {
     theme(dark);try{localStorage.setItem('dark',String(dark))}catch{}
   };
   try{theme(localStorage.getItem('dark')==='true')}catch{}
-  example();
+  refresh();
 }
 
 </script>
